@@ -41,6 +41,7 @@ Dataset denmark(const std::filesystem::path& root, TileFormat format) {
     d.px_m = 2;
     d.id_unit_m = 1000;
     d.has_surface = true;
+    d.crs = utm32n();
     return d;
 }
 

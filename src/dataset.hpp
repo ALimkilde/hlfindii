@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <string>
 
+#include "projection.hpp"
 #include "raster.hpp"
 
 namespace hlf {
@@ -32,6 +33,7 @@ struct Dataset {
     double px_m = 2;             // pixel size of the stored tiles
     double id_unit_m = 1000;     // TileId value * id_unit_m = south-west corner in metres
     bool has_surface = true;     // whether DSM tiles exist
+    TransverseMercator crs;      // map projection of the tiles
 
     std::filesystem::path tile_path(Layer layer, TileId id) const;
 
