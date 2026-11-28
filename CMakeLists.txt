@@ -9,17 +9,32 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# Folder containing the tile datasets (all_denmark_UTM_32N_LZ4, ...). Used by tests.
+set(HLF_DATA_DIR "${CMAKE_SOURCE_DIR}/.." CACHE PATH "Folder with the tile datasets")
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LZ4 REQUIRED IMPORTED_TARGET liblz4)
+find_package(PNG REQUIRED)
+
 # --- Library -----------------------------------------------------------------
-# Modules are added to this list one at a time as we write them.
-add_library(hlfind INTERFACE)
-target_include_directories(hlfind INTERFACE src)
+add_library(hlfind
+  src/dataset.cpp
+  src/tile_io.cpp
+)
+target_include_directories(hlfind PUBLIC src)
+target_link_libraries(hlfind PRIVATE PkgConfig::LZ4 PNG::PNG)
+target_compile_options(hlfind PRIVATE -Wall -Wextra)
 
 # --- Tests -------------------------------------------------------------------
 enable_testing()
 add_executable(tests
   tests/main.cpp
+  tests/test_raster.cpp
+  tests/test_dataset.cpp
+  tests/test_tile_io.cpp
 )
 target_include_directories(tests PRIVATE third_party)
 target_link_libraries(tests PRIVATE hlfind)
+target_compile_definitions(tests PRIVATE HLF_DATA_DIR="${HLF_DATA_DIR}")
 target_compile_options(tests PRIVATE -Wall -Wextra)
 add_test(NAME tests COMMAND tests)
