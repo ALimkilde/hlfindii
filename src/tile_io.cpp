@@ -137,8 +137,9 @@ std::optional<Raster<float>> load_tile(const Dataset& ds, Layer layer, TileId id
 
     const RawTile t = (ds.format == TileFormat::Lz4) ? read_lz4(p) : read_png(p);
     if (t.rows != t.cols) fail(p, "tile is not square");
+    if (t.cols * ds.px_m != ds.tile_size_m) fail(p, "pixel size does not match dataset");
 
-    Raster<float> out(t.rows, t.cols, ds.tile_georef(id, ds.tile_size_m / t.cols));
+    Raster<float> out(t.rows, t.cols, ds.tile_georef(id, ds.px_m));
     constexpr float nan = std::numeric_limits<float>::quiet_NaN();
     for (size_t i = 0; i < t.values.size(); ++i)
         out.data[i] = (t.values[i] == 0) ? nan : t.values[i] / 10.0f;

@@ -20,6 +20,7 @@ find_package(PNG REQUIRED)
 add_library(hlfind
   src/dataset.cpp
   src/tile_io.cpp
+  src/mosaic.cpp
 )
 target_include_directories(hlfind PUBLIC src)
 target_link_libraries(hlfind PRIVATE PkgConfig::LZ4 PNG::PNG)
@@ -32,6 +33,7 @@ add_executable(tests
   tests/test_raster.cpp
   tests/test_dataset.cpp
   tests/test_tile_io.cpp
+  tests/test_mosaic.cpp
 )
 target_include_directories(tests PRIVATE third_party)
 target_link_libraries(tests PRIVATE hlfind)

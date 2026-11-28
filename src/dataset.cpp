@@ -38,6 +38,7 @@ Dataset denmark(const std::filesystem::path& root, TileFormat format) {
     d.format = format;
     d.pattern = "{layer}/{layer}_1km_{n}_{e}";
     d.tile_size_m = 1000;
+    d.px_m = 2;
     d.id_unit_m = 1000;
     d.has_surface = true;
     return d;
