@@ -22,8 +22,10 @@ add_library(hlfind
   src/tile_io.cpp
   src/mosaic.cpp
   src/projection.cpp
+  src/config.cpp
 )
 target_include_directories(hlfind PUBLIC src)
+target_include_directories(hlfind PRIVATE third_party)
 target_link_libraries(hlfind PRIVATE PkgConfig::LZ4 PNG::PNG)
 target_compile_options(hlfind PRIVATE -Wall -Wextra)
 
@@ -36,9 +38,10 @@ add_executable(tests
   tests/test_tile_io.cpp
   tests/test_mosaic.cpp
   tests/test_projection.cpp
+  tests/test_config.cpp
 )
 target_include_directories(tests PRIVATE third_party)
 target_link_libraries(tests PRIVATE hlfind)
-target_compile_definitions(tests PRIVATE HLF_DATA_DIR="${HLF_DATA_DIR}")
+target_compile_definitions(tests PRIVATE HLF_DATA_DIR="${HLF_DATA_DIR}" HLF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_compile_options(tests PRIVATE -Wall -Wextra)
 add_test(NAME tests COMMAND tests)

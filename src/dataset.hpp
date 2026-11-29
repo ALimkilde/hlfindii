@@ -22,6 +22,7 @@ struct TileId {
 };
 
 struct Dataset {
+    std::string name;            // e.g. "denmark"
     std::filesystem::path root;
     TileFormat format = TileFormat::Lz4;
 

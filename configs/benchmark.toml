@@ -1,0 +1,23 @@
+# The 10 x 10 km benchmark area from the old HLFinder (benchmark_times.md).
+# Keys that are left out keep their defaults; see src/params.hpp.
+
+[dataset]
+name = "denmark"
+format = "lz4"                           # "lz4" or "png"
+root = "../../all_denmark_UTM_32N_LZ4"   # relative to this file
+
+[area]                                   # map coordinates [m], UTM 32N
+x_min = 530000
+y_min = 6170000
+x_max = 540000
+y_max = 6180000
+block_size_m = 10000
+
+[search]
+px_m = 4
+min_length_m = 60
+max_length_m = 500
+
+[anchors]
+max_tree_anchor_m = 5
+max_tree_fraction = 0.5

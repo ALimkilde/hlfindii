@@ -34,6 +34,7 @@ TileId Dataset::tile_of(double x, double y) const {
 
 Dataset denmark(const std::filesystem::path& root, TileFormat format) {
     Dataset d;
+    d.name = "denmark";
     d.root = root;
     d.format = format;
     d.pattern = "{layer}/{layer}_1km_{n}_{e}";
