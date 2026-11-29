@@ -26,14 +26,11 @@
     <section id="filters">
       <h2>Filters</h2>
       <div class="form">
-        <label>Colour &amp; sort by
-          <select id="f-metric">
-            <option value="height">Height</option>
-            <option value="length">Length</option>
-            <option value="score">Score</option>
-            <option value="walkable_m">Walkable length</option>
-            <option value="hmean">Mean fall height (hmean)</option>
-          </select>
+        <label>Sort by <select id="f-metric"></select></label>
+        <label>Colour by <select id="f-color"></select></label>
+        <label title="Empty: the range of the visible lines">Colour range
+          <span class="range"><input id="f-color-min" type="number" placeholder="min"> –
+          <input id="f-color-max" type="number" placeholder="max"></span>
         </label>
         <label>Length [m]
           <span class="range"><input id="f-len-min" type="number" step="10" placeholder="min"> –

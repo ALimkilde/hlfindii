@@ -44,10 +44,11 @@ function render() {
   const lines = state.data.lines.filter((l) => passes(l, f));
   const overlay = (state.overlay?.lines ?? []).filter((l) => passes(l, f));
 
-  // Colour scale over the visible database lines.
-  const values = lines.map((l) => l[f.metric]).filter(Number.isFinite);
-  const range = { min: Math.min(...values), max: Math.max(...values) };
-  const color = (l) => colorFor((l[f.metric] - range.min) / (range.max - range.min || 1));
+  // Colour scale: over the visible database lines unless set by the user.
+  const values = lines.map((l) => l[f.colorBy]).filter(Number.isFinite);
+  const auto = { min: Math.min(...values), max: Math.max(...values) };
+  const range = { min: f.colorMin ?? auto.min, max: f.colorMax ?? auto.max };
+  const color = (l) => colorFor((l[f.colorBy] - range.min) / (range.max - range.min || 1));
 
   // Areas: nearby lines together, best line first, best areas first.
   const byMetric = (a, b) => (b[f.metric] ?? -Infinity) - (a[f.metric] ?? -Infinity);
@@ -82,7 +83,7 @@ function render() {
     onSelectArea: (group) => map.fitLines(group),
     total: allLines.length,
   });
-  ui.renderLegend(f.metric, range);
+  ui.renderLegend(f.colorBy, range, auto);
   ui.renderOverlayInfo(state.overlay, () => { state.overlay = null; render(); });
 }
 

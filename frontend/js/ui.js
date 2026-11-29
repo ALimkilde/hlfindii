@@ -21,6 +21,11 @@ const statusLabel = Object.fromEntries(STATUSES);
 // --- Filters ----------------------------------------------------------------
 
 export function initFilters(onChange) {
+  for (const id of ['f-metric', 'f-color'])
+    for (const [value, m] of Object.entries(METRICS)) $(id).add(new Option(m.label, value));
+  // A colour range belongs to one metric. (This runs before onChange, which listens on the parent.)
+  $('f-color').addEventListener('input', () => { $('f-color-min').value = $('f-color-max').value = ''; });
+
   const rating = $('f-rating');
   for (let i = 1; i <= 10; ++i) rating.add(new Option(`≥ ${i}`, i));
 
@@ -39,6 +44,9 @@ export function readFilters() {
   };
   return {
     metric: $('f-metric').value,
+    colorBy: $('f-color').value,
+    colorMin: num('f-color-min'),
+    colorMax: num('f-color-max'),
     lenMin: num('f-len-min'),
     lenMax: num('f-len-max'),
     height: num('f-height'),
@@ -103,12 +111,18 @@ export function renderList(groups, { metric, color, isOverlay, selected, marks, 
   }
 }
 
-export function renderLegend(metric, range) {
+// range: {min, max} used for the colours; auto: the range of the data, shown
+// as the placeholders of the colour range inputs.
+export function renderLegend(metric, range, auto) {
   const m = METRICS[metric];
+  $('f-color-min').placeholder = fmt(auto.min, m.digits);
+  $('f-color-max').placeholder = fmt(auto.max, m.digits);
   const stops = [0, 0.25, 0.5, 0.75, 1].map(colorFor).join(', ');
+  const lo = (range.min > auto.min ? '≤ ' : '') + fmt(range.min, m.digits);
+  const hi = (range.max < auto.max ? '≥ ' : '') + fmt(range.max, m.digits);
   $('legend').innerHTML =
     `<div class="bar" style="background: linear-gradient(to right, ${stops})"></div>` +
-    `<div class="labels"><span>${fmt(range.min, m.digits)} ${m.unit}</span><span>${m.label}</span><span>${fmt(range.max, m.digits)} ${m.unit}</span></div>`;
+    `<div class="labels"><span>${lo} ${m.unit}</span><span>${m.label}</span><span>${hi} ${m.unit}</span></div>`;
 }
 
 // --- Details --------------------------------------------------------------
