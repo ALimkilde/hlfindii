@@ -16,9 +16,10 @@ struct SearchParams {
 };
 
 // The highline itself: how much it sags and how much space it needs below it.
-// Below the straight line between the anchors, at distance d from an anchor,
-// the line hangs  sag(d) = 4 * sag_ratio * d * (L - d) / L  metres down
-// (a parabola with maximum sag_ratio * L at the middle).
+// Depths are measured down from the height of the lower anchor. At distance d
+// from an anchor the line hangs  sag(d) = 4 * sag_ratio * d * (L - d) / L
+// metres down (a parabola with maximum sag_ratio * L at the middle).
+// See hl_model.hpp.
 struct LineModelParams {
     double sag_ratio = 0.08;
     double mid_clearance_m = 8;       // required drop at the midpoint, beyond the sag

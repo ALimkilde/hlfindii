@@ -50,4 +50,10 @@ struct Raster {
     bool inside(int r, int c) const { return r >= 0 && r < rows && c >= 0 && c < cols; }
 };
 
+enum class Reduce { Min, Max, Mean };
+
+// Combine factor x factor blocks of pixels into one. NaN values are ignored;
+// a block that is all NaN gives NaN. Rows and cols must be divisible by factor.
+Raster<float> downsample(const Raster<float>& in, int factor, Reduce how);
+
 }  // namespace hlf
