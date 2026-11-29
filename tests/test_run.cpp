@@ -16,9 +16,9 @@ namespace {
 
 auto key(const Line& l) { return std::tuple(l.x1, l.y1, l.x2, l.y2); }
 
-std::vector<std::tuple<double, double, double, double>> sorted_keys(const std::vector<Line>& lines) {
+std::vector<std::tuple<double, double, double, double>> sorted_keys(const std::vector<ClusteredLine>& lines) {
     std::vector<std::tuple<double, double, double, double>> k;
-    for (const Line& l : lines) k.push_back(key(l));
+    for (const ClusteredLine& l : lines) k.push_back(key(l.line));
     std::sort(k.begin(), k.end());
     return k;
 }
@@ -51,10 +51,11 @@ TEST_CASE("Block size and thread count do not change the result") {
     cfg.area.block_size_m = 250;   // 16 blocks; many lines cross block borders
     const RunResult many = run_search(cfg, 4);
 
-    MESSAGE(one.raw.size() << " raw lines, " << one.lines.size() << " kept");
-    CHECK(one.raw.size() > 0);
+    MESSAGE(one.stats.raw_lines << " raw lines, " << one.lines.size() << " kept");
+    CHECK(one.stats.raw_lines > 0);
     CHECK(many.stats.blocks == 16);
-    CHECK(sorted_keys(one.raw) == sorted_keys(many.raw));
+    CHECK(many.stats.raw_lines == one.stats.raw_lines);
+    CHECK(sorted_keys(one.lines) == sorted_keys(many.lines));   // clusters across block borders are joined
 }
 
 TEST_CASE("Missing data is skipped without searching") {
@@ -64,7 +65,8 @@ TEST_CASE("Missing data is skipped without searching") {
     const RunResult r = run_search(cfg, 2);
     CHECK(r.stats.blocks == 4);
     CHECK(r.stats.blocks_with_data == 0);
-    CHECK(r.raw.empty());
+    CHECK(r.stats.raw_lines == 0);
+    CHECK(r.lines.empty());
 }
 
 TEST_CASE("write_csv") {

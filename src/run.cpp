@@ -24,6 +24,29 @@ bool has_terrain(const Dataset& ds, const Window& w) {
     return false;
 }
 
+// Clusters a block's lines and keeps what the final clustering needs: the
+// best lines of each cluster, and every line that may have a neighbour in
+// another block (midpoint within the radius of the block's edge). `cluster`
+// gets each kept line's cluster within the block.
+std::vector<Line> reduce_block(const std::vector<Line>& lines, const Window& block, const ClusterParams& p,
+                               std::vector<int>& cluster) {
+    const std::vector<int> c = connected_groups(lines, p.radius_m);
+    std::vector<Line> kept;
+    for (const ClusteredLine& best : keep_best(lines, c, p)) {
+        kept.push_back(best.line);
+        cluster.push_back(best.cluster);
+    }
+    const double r = p.radius_m;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const double x = lines[i].mid_x(), y = lines[i].mid_y();
+        if (x - block.x_min <= r || block.x_max - x <= r || y - block.y_min <= r || block.y_max - y <= r) {
+            kept.push_back(lines[i]);
+            cluster.push_back(c[i]);
+        }
+    }
+    return kept;
+}
+
 }  // namespace
 
 std::vector<Window> split_into_blocks(const Window& area, double size) {
@@ -43,7 +66,8 @@ RunResult run_search(const Config& cfg, int threads, const std::function<void(in
     result.stats.blocks = static_cast<int>(blocks.size());
     result.stats.threads = threads = std::max(1, std::min(threads, static_cast<int>(blocks.size())));
 
-    std::vector<std::vector<Line>> per_block(blocks.size());
+    std::vector<std::vector<Line>> per_block(blocks.size());   // all lines, or what reduce_block keeps
+    std::vector<std::vector<int>> per_block_cluster(blocks.size());
     std::atomic<int> next{0};
     std::mutex mutex;   // guards stats and progress
     int done = 0;
@@ -52,7 +76,8 @@ RunResult run_search(const Config& cfg, int threads, const std::function<void(in
 
     auto worker = [&] {
         for (int i = next++; i < static_cast<int>(blocks.size()); i = next++) {
-            double load_s = 0, search_s = 0;
+            double load_s = 0, search_s = 0, cluster_s = 0;
+            size_t found = 0;
             bool data = false;
             try {
                 // A line needs terrain at its midpoint, which lies in the block.
@@ -64,6 +89,12 @@ RunResult run_search(const Config& cfg, int threads, const std::function<void(in
                     t0 = Clock::now();
                     per_block[i] = search_block(s, blocks[i], cfg.search, model);
                     search_s = seconds(t0);
+                    found = per_block[i].size();
+                    if (cfg.cluster.enabled) {
+                        t0 = Clock::now();
+                        per_block[i] = reduce_block(per_block[i], blocks[i], cfg.cluster, per_block_cluster[i]);
+                        cluster_s = seconds(t0);
+                    }
                 }
             } catch (...) {
                 std::lock_guard lock(mutex);
@@ -75,6 +106,8 @@ RunResult run_search(const Config& cfg, int threads, const std::function<void(in
             result.stats.blocks_with_data += data;
             result.stats.load_s += load_s;
             result.stats.search_s += search_s;
+            result.stats.cluster_s += cluster_s;
+            result.stats.raw_lines += found;
             ++done;
             if (progress) progress(done, static_cast<int>(blocks.size()));
         }
@@ -85,15 +118,22 @@ RunResult run_search(const Config& cfg, int threads, const std::function<void(in
     for (auto& t : pool) t.join();
     if (error) std::rethrow_exception(error);
 
-    for (auto& lines : per_block) result.raw.insert(result.raw.end(), lines.begin(), lines.end());
-
     const auto t0 = Clock::now();
     if (cfg.cluster.enabled) {
-        result.lines = cluster_lines(result.raw, cfg.cluster);
+        // Lines of one block cluster stay together; joined values are unique over all blocks.
+        std::vector<Line> lines;
+        std::vector<int> joined;
+        for (size_t b = 0; b < blocks.size(); ++b) {
+            const int offset = static_cast<int>(joined.size());
+            lines.insert(lines.end(), per_block[b].begin(), per_block[b].end());
+            for (const int c : per_block_cluster[b]) joined.push_back(offset + c);
+        }
+        result.lines = keep_best(lines, connected_groups(lines, cfg.cluster.radius_m, joined), cfg.cluster);
     } else {
-        for (const Line& l : result.raw) result.lines.push_back({l, -1, {}});
+        for (const auto& block : per_block)
+            for (const Line& l : block) result.lines.push_back({l, -1, {}});
     }
-    result.stats.cluster_s = seconds(t0);
+    result.stats.cluster_s += seconds(t0);
     result.stats.wall_s = seconds(t_start);
     return result;
 }

@@ -7,8 +7,8 @@
 // Marks are kept in marks.json next to the db dir (db/zealand -> db/marks.json),
 // so all dbs in one folder share them.
 //
-// Writes to <output dir>: lines.csv (clustered lines), raw_lines.csv (every
-// valid line), spots.json (clustered lines + config, for the frontend) and
+// Writes to <output dir>: lines.csv (clustered lines; every valid line if
+// clustering is off), spots.json (the same + config, for the frontend) and
 // config.toml (the resolved config).
 
 #include <cstdio>
@@ -100,14 +100,11 @@ int main(int argc, char** argv) {
 
         hlf::write_csv(r.lines, cfg.dataset.crs, out_dir / "lines.csv");
         hlf::write_text(hlf::spots_json(cfg, r), out_dir / "spots.json");
-        std::vector<hlf::ClusteredLine> raw;   // raw lines, unclustered (cluster = -1)
-        for (const hlf::Line& l : r.raw) raw.push_back({l, -1, {}});
-        hlf::write_csv(raw, cfg.dataset.crs, out_dir / "raw_lines.csv");
 
         const hlf::RunStats& s = r.stats;
         int clusters = 0;
         for (const auto& c : r.lines) clusters = std::max(clusters, c.cluster + 1);
-        std::printf("%zu raw lines -> %d spots, %zu lines kept\n", r.raw.size(), clusters, r.lines.size());
+        std::printf("%zu raw lines -> %d spots, %zu lines kept\n", s.raw_lines, clusters, r.lines.size());
         std::printf("%d blocks (%d with data), %d threads\n", s.blocks, s.blocks_with_data, s.threads);
         std::printf("time: %.1f s wall | thread time: load %.1f s, search %.1f s | cluster %.2f s\n", s.wall_s,
                     s.load_s, s.search_s, s.cluster_s);

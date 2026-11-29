@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include <filesystem>
+#include <random>
 #include <set>
 
 #include "cluster.hpp"
@@ -70,9 +71,12 @@ TEST_CASE("One line per metric, merged when the same line wins several") {
     CHECK(out[0].best_for == std::vector<std::string>{"walkable"});
     CHECK(out[1].best_for == std::vector<std::string>{"hmean"});
 
-    out = cluster_lines(lines, keep({"walkable", "score", "hmean"}));   // scores tie: first line wins
+    out = cluster_lines(lines, keep({"walkable", "score", "hmean"}));   // scores tie: smallest x1 wins
     REQUIRE(out.size() == 2);
     CHECK(out[0].best_for == std::vector<std::string>{"walkable", "score"});
+    out = cluster_lines({lines[1], lines[0]}, keep({"score"}));          // whatever the order
+    REQUIRE(out.size() == 1);
+    CHECK(out[0].line.x1 == 0);
 }
 
 TEST_CASE("Unknown metric is an error") {
@@ -95,4 +99,47 @@ TEST_CASE("Clustering the real benchmark spot") {
     for (const auto& c : out) clusters.insert(c.cluster);
     MESSAGE(lines.size() << " lines -> " << clusters.size() << " clusters, " << out.size() << " kept");
     CHECK(clusters.size() < lines.size() / 5);
+}
+
+TEST_CASE("connected_groups matches pairwise clustering on dense lines") {
+    // Lines scattered at random (singletons and chains) plus a dense spot, in both anchor orders.
+    std::mt19937 rng(7);
+    std::uniform_real_distribution<double> pos(0, 3000), jitter(-30, 30);
+    std::vector<Line> lines;
+    for (int i = 0; i < 2000; ++i) {
+        const bool dense = i % 4 == 0;
+        const double x = dense ? 1500 + jitter(rng) : pos(rng), y = dense ? 1500 + jitter(rng) : pos(rng);
+        Line l = make(x, y, x + 250 + jitter(rng), y + jitter(rng));
+        if (i % 2) {
+            std::swap(l.x1, l.x2);
+            std::swap(l.y1, l.y2);
+        }
+        lines.push_back(l);
+    }
+    const double r = 50;
+    const std::vector<int> fast = connected_groups(lines, r);
+
+    // Reference: flood fill over all pairs.
+    std::vector<int> ref(lines.size(), -1);
+    int next = 0;
+    for (size_t s = 0; s < lines.size(); ++s) {
+        if (ref[s] >= 0) continue;
+        std::vector<size_t> todo{s};
+        ref[s] = next;
+        while (!todo.empty()) {
+            const size_t i = todo.back();
+            todo.pop_back();
+            for (size_t j = 0; j < lines.size(); ++j)
+                if (ref[j] < 0 && line_distance(lines[i], lines[j]) <= r) ref[j] = next, todo.push_back(j);
+        }
+        ++next;
+    }
+    CHECK(fast == ref);   // both number clusters in order of first appearance
+    MESSAGE(lines.size() << " lines, " << next << " clusters");
+    CHECK(next > 100);   // a mix, not one big cluster
+
+    // Lines already known to belong together are joined even when far apart.
+    const std::vector<Line> two = {make(0, 0, 100, 0), make(5000, 0, 5100, 0)};
+    CHECK(connected_groups(two, r) == std::vector<int>{0, 1});
+    CHECK(connected_groups(two, r, {3, 3}) == std::vector<int>{0, 0});
 }

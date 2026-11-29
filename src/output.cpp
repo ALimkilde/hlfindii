@@ -65,7 +65,7 @@ std::string spots_json(const Config& cfg, const RunResult& r) {
     return std::format(
         "{{\"config\":{},\n\"stats\":{{\"raw_lines\":{},\"blocks\":{},\"blocks_with_data\":{},\"threads\":{},"
         "\"wall_s\":{:.2f}}},\n\"lines\":{}}}\n",
-        config_json(cfg), r.raw.size(), s.blocks, s.blocks_with_data, s.threads, s.wall_s,
+        config_json(cfg), s.raw_lines, s.blocks, s.blocks_with_data, s.threads, s.wall_s,
         lines_json(r.lines, cfg.dataset.crs));
 }
 
