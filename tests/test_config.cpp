@@ -75,6 +75,7 @@ TEST_CASE("Errors are reported clearly") {
     CHECK(contains(error_of(minimal + "[search]\npx_m = 3\n"), "whole multiple"));
     CHECK(contains(error_of("[dataset]\nroot = \"x\"\n"), "area.x_min is required"));
     CHECK(contains(error_of("[dataset\n"), "line 1"));
+    CHECK(contains(error_of(minimal + "[cluster]\nkeep = [\"hight\"]\n"), "unknown metric \"hight\""));
 }
 
 TEST_CASE("write_config round-trips") {

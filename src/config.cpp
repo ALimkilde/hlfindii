@@ -1,5 +1,7 @@
 #include "config.hpp"
 
+#include "cluster.hpp"
+
 #define TOML_EXCEPTIONS 1
 #include <tomlplusplus/toml.hpp>
 
@@ -101,6 +103,11 @@ void validate(const Config& c) {
     const double ratio = s.px_m / c.dataset.px_m;
     if (!(ratio >= 1 && std::abs(ratio - std::round(ratio)) < 1e-9))
         fail(std::format("search.px_m must be a whole multiple of the tile pixel size ({} m)", c.dataset.px_m));
+
+    if (!(c.cluster.radius_m > 0)) fail("cluster.radius_m must be positive");
+    for (const auto& name : c.cluster.keep)
+        if (!is_known_metric(name))
+            fail("cluster.keep: unknown metric \"" + name + "\" (known: walkable, score, hmean, height, rigging_height)");
 }
 
 std::string format_name(TileFormat f) { return f == TileFormat::Lz4 ? "lz4" : "png"; }
