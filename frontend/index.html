@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hlfind</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <header>
+      <h1>hlfind</h1>
+      <div id="run-info" class="muted"></div>
+    </header>
+
+    <section id="tools">
+      <button id="btn-reject" title="Drag a rectangle; spots with their midpoint inside are marked not good">Reject area</button>
+      <button id="btn-search" title="Drag a rectangle and search it again with other parameters">Search area</button>
+      <div id="tool-hint" class="muted"></div>
+    </section>
+
+    <section id="search-panel" hidden></section>
+    <section id="overlay-info" hidden></section>
+    <section id="details" hidden></section>
+
+    <section id="filters">
+      <h2>Filters</h2>
+      <div class="form">
+        <label>Colour &amp; sort by
+          <select id="f-metric">
+            <option value="height">Height</option>
+            <option value="length">Length</option>
+            <option value="score">Score</option>
+            <option value="walkable_m">Walkable length</option>
+            <option value="hmean">Mean fall height (hmean)</option>
+          </select>
+        </label>
+        <label>Length [m]
+          <span class="range"><input id="f-len-min" type="number" step="10" placeholder="min"> –
+          <input id="f-len-max" type="number" step="10" placeholder="max"></span>
+        </label>
+        <label>Min height [m] <input id="f-height" type="number" step="1"></label>
+        <label>Min score <input id="f-score" type="number" step="0.05" min="0" max="1"></label>
+        <label>Min walkable [m] <input id="f-walk" type="number" step="10"></label>
+        <label>Min hmean [m] <input id="f-hmean" type="number" step="0.5"></label>
+        <label title="Spots without a rating are always shown">Min rating
+          <select id="f-rating"><option value="">any</option></select>
+        </label>
+      </div>
+      <fieldset id="f-status"><legend>Status</legend></fieldset>
+      <label class="check"><input id="f-areas" type="checkbox" checked> Hide spots in rejected areas</label>
+    </section>
+
+    <section id="list-section">
+      <h2>Areas <span id="count" class="muted"></span></h2>
+      <div id="legend"></div>
+      <ol id="list"></ol>
+    </section>
+  </aside>
+
+  <main id="map"></main>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

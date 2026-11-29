@@ -88,7 +88,11 @@ RunResult run_search(const Config& cfg, int threads, const std::function<void(in
     for (auto& lines : per_block) result.raw.insert(result.raw.end(), lines.begin(), lines.end());
 
     const auto t0 = Clock::now();
-    result.lines = cluster_lines(result.raw, cfg.cluster);
+    if (cfg.cluster.enabled) {
+        result.lines = cluster_lines(result.raw, cfg.cluster);
+    } else {
+        for (const Line& l : result.raw) result.lines.push_back({l, -1, {}});
+    }
     result.stats.cluster_s = seconds(t0);
     result.stats.wall_s = seconds(t_start);
     return result;

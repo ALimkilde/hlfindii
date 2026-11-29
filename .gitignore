@@ -69,3 +69,6 @@ Testing/
 
 # hlfind output
 out/
+
+# hlfind databases (run output + marks)
+db/

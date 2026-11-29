@@ -1,0 +1,14 @@
+# Zealand, same area as the old HLFinder run "Zealand_optimistic" (E 660-740 km, N 6139-6210 km).
+# Default search parameters; see src/params.hpp.
+
+[dataset]
+name = "denmark"
+format = "lz4"
+root = "../../all_denmark_UTM_32N_LZ4"   # relative to this file
+
+[area]                                   # map coordinates [m], UTM 32N
+x_min = 660000
+y_min = 6139000
+x_max = 740000
+y_max = 6210000
+block_size_m = 5000

@@ -28,7 +28,7 @@ struct RunStats {
 
 struct RunResult {
     std::vector<Line> raw;              // every valid line, in block order
-    std::vector<ClusteredLine> lines;   // after clustering
+    std::vector<ClusteredLine> lines;   // after clustering (all raw lines, cluster -1, if disabled)
     RunStats stats;
 };
 

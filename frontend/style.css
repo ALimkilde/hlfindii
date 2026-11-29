@@ -1,0 +1,64 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #222;
+}
+
+#map { height: 100vh; }
+#map.drawing { cursor: crosshair; }
+
+#sidebar {
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid #ccc;
+  background: #fafafa;
+}
+
+#sidebar section, #sidebar header { padding: 10px 12px; border-bottom: 1px solid #e3e3e3; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.muted { color: #777; font-size: 12px; }
+.error { color: #b00; }
+
+button { font: inherit; padding: 4px 10px; cursor: pointer; }
+button.active { background: #333; color: #fff; }
+
+.form { display: grid; gap: 6px; }
+.form label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.form input[type=number], .form select, .form input[type=text] { width: 110px; }
+.range input { width: 70px !important; }
+
+fieldset { border: 1px solid #ddd; margin: 8px 0; padding: 4px 8px; }
+label.check { display: block; }
+
+#legend { height: 10px; margin: 0 0 4px; position: relative; }
+#legend .bar { height: 10px; border-radius: 2px; }
+#legend .labels { display: flex; justify-content: space-between; font-size: 11px; color: #555; }
+
+#list { list-style: none; margin: 18px 0 0; padding: 0; }
+#list li.area:first-child { margin-top: 0; }
+#list li.area { margin-top: 8px; padding: 4px 6px; background: #eee; border-radius: 3px; }
+#list li.line { padding-left: 16px; }
+#list li.more { color: #36c; font-size: 12px; }
+#list li { padding: 5px 6px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+#list li:hover { background: #eef3ff; }
+#list li.selected { background: #dde8ff; }
+#list .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+#list .tag { font-size: 11px; padding: 0 4px; border-radius: 3px; background: #eee; }
+#list .tag.overlay { background: #ddd; }
+#overlay-info .swatch { display: inline-block; width: 24px; height: 4px; vertical-align: middle; }
+
+#details table { border-collapse: collapse; width: 100%; font-size: 13px; }
+#details td { padding: 1px 4px; border-bottom: 1px solid #eee; }
+#details td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+#details textarea { width: 100%; min-height: 60px; font: inherit; }
+#details .links a { margin-right: 10px; }
+#details .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+
+#search-panel .form label { font-size: 13px; }
+#search-panel h3 { font-size: 13px; margin: 8px 0 2px; color: #555; }

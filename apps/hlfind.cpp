@@ -1,9 +1,13 @@
-// hlfind: search an area for highline spots.
+// hlfind: search an area for highline spots, and explore the results.
 //
 //   hlfind <config.toml> [-o <output dir>] [-j <threads>]
+//   hlfind serve <db dir> [--port <port>] [-j <threads>] [--frontend <dir>]
 //
-// Writes <output dir>/lines.csv (clustered lines), <output dir>/raw_lines.csv
-// (every valid line) and <output dir>/config.toml (the resolved config).
+// A db dir is the output dir of a search run; `serve` opens it in the browser.
+//
+// Writes to <output dir>: lines.csv (clustered lines), raw_lines.csv (every
+// valid line), spots.json (clustered lines + config, for the frontend) and
+// config.toml (the resolved config).
 
 #include <cstdio>
 #include <exception>
@@ -15,17 +19,53 @@
 #include "config.hpp"
 #include "output.hpp"
 #include "run.hpp"
+#include "server.hpp"
 
 namespace {
 
 int usage() {
-    std::cerr << "usage: hlfind <config.toml> [-o <output dir>] [-j <threads>]\n";
+    std::cerr << "usage: hlfind <config.toml> [-o <output dir>] [-j <threads>]\n"
+                 "       hlfind serve <db dir> [--port <port>] [-j <threads>] [--frontend <dir>]\n";
     return 2;
+}
+
+int serve(int argc, char** argv) {
+    hlf::ServerOptions opts;
+    opts.frontend_dir = HLF_FRONTEND_DIR;
+    opts.threads = static_cast<int>(std::thread::hardware_concurrency());
+    for (int i = 2; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if ((arg == "--port" || arg == "-j" || arg == "--frontend") && i + 1 < argc) {
+            const std::string value = argv[++i];
+            if (arg == "--port") opts.port = std::stoi(value);
+            else if (arg == "-j") opts.threads = std::stoi(value);
+            else opts.frontend_dir = value;
+        } else if (!arg.empty() && arg[0] != '-' && opts.db_dir.empty()) {
+            opts.db_dir = arg;
+        } else {
+            return usage();
+        }
+    }
+    if (opts.db_dir.empty()) return usage();
+
+    try {
+        hlf::Server server(opts);
+        const int port = server.bind();
+        std::printf("serving %s at http://localhost:%d  (Ctrl+C to stop)\n", opts.db_dir.string().c_str(), port);
+        std::fflush(stdout);
+        server.run();
+    } catch (const std::exception& e) {
+        std::cerr << "hlfind serve: " << e.what() << "\n";
+        return 1;
+    }
+    return 0;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (argc >= 2 && std::string(argv[1]) == "serve") return serve(argc, argv);
+
     std::filesystem::path config_path, out_dir = "out";
     int threads = static_cast<int>(std::thread::hardware_concurrency());
 
@@ -54,6 +94,7 @@ int main(int argc, char** argv) {
         });
 
         hlf::write_csv(r.lines, cfg.dataset.crs, out_dir / "lines.csv");
+        hlf::write_text(hlf::spots_json(cfg, r), out_dir / "spots.json");
         std::vector<hlf::ClusteredLine> raw;   // raw lines, unclustered (cluster = -1)
         for (const hlf::Line& l : r.raw) raw.push_back({l, -1, {}});
         hlf::write_csv(raw, cfg.dataset.crs, out_dir / "raw_lines.csv");

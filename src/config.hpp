@@ -6,6 +6,8 @@
 // config, so each result can be stored next to exactly how it was made.
 
 #include <filesystem>
+#include <string>
+#include <string_view>
 
 #include "dataset.hpp"
 #include "mosaic.hpp"
@@ -31,6 +33,13 @@ struct Config {
 // A relative dataset root is resolved against the config file's folder.
 Config load_config(const std::filesystem::path& path);
 
+// Apply parameter overrides given as TOML text (e.g. "[search]\nmin_score = 0.3").
+// Only [search], [line_model], [anchors] and [cluster] may be overridden.
+// Throws like load_config; cfg is unchanged on error.
+void apply_overrides(Config& cfg, std::string_view toml_text);
+
+std::string config_toml(const Config& cfg);   // the resolved config as TOML text
+std::string config_json(const Config& cfg);   // the same, as a JSON object
 void write_config(const Config& cfg, const std::filesystem::path& path);
 
 }  // namespace hlf

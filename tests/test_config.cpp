@@ -70,7 +70,7 @@ keep = ["hmean"]
 
 TEST_CASE("Errors are reported clearly") {
     CHECK(contains(error_of(minimal + "[search]\npx = 4\n"), "unknown key search.px"));
-    CHECK(contains(error_of(minimal + "[serch]\n"), "unknown section [serch]"));
+    CHECK(contains(error_of(minimal + "[serch]\n"), "section [serch] not allowed here"));
     CHECK(contains(error_of(minimal + "[search]\npx_m = \"four\"\n"), "search.px_m has the wrong type"));
     CHECK(contains(error_of(minimal + "[search]\npx_m = 3\n"), "whole multiple"));
     CHECK(contains(error_of("[dataset]\nroot = \"x\"\n"), "area.x_min is required"));
@@ -105,4 +105,27 @@ keep = ["score", "hmean"]
 TEST_CASE("Example config in configs/ loads") {
     const Config c = load_config(fs::path(HLF_SOURCE_DIR) / "configs/benchmark.toml");
     CHECK(c.dataset.root.filename() == "all_denmark_UTM_32N_LZ4");
+}
+
+TEST_CASE("apply_overrides") {
+    Config c = load_config(write_file("base.toml", minimal));
+    apply_overrides(c, "[search]\nmin_score = 0.3\n[cluster]\nenabled = false\n");
+    CHECK(c.search.min_score == 0.3);
+    CHECK_FALSE(c.cluster.enabled);
+    CHECK(c.search.px_m == 4);                 // untouched
+    CHECK(c.area.window.x_min == 530000);      // untouched
+
+    const Config before = c;
+    CHECK_THROWS_WITH_AS(apply_overrides(c, "[area]\nx_min = 0\n"), doctest::Contains("[area] not allowed"),
+                         std::runtime_error);
+    CHECK_THROWS_AS(apply_overrides(c, "[search]\nmin_length_m = 900\n"), std::runtime_error);   // invalid
+    CHECK(c.search.min_length_m == before.search.min_length_m);   // unchanged after an error
+}
+
+TEST_CASE("config_json") {
+    const Config c = load_config(write_file("j.toml", minimal));
+    const std::string j = config_json(c);
+    CHECK(contains(j, "\"search\""));
+    CHECK(contains(j, "\"min_score\" : 0.5"));
+    CHECK(contains(j, "\"enabled\" : true"));
 }

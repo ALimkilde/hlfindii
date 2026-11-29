@@ -31,6 +31,7 @@ add_library(hlfind
   src/cluster.cpp
   src/output.cpp
   src/run.cpp
+  src/server.cpp
 )
 target_include_directories(hlfind PUBLIC src)
 target_include_directories(hlfind PRIVATE third_party)
@@ -42,6 +43,7 @@ add_executable(hlfind_cli apps/hlfind.cpp)
 set_target_properties(hlfind_cli PROPERTIES OUTPUT_NAME hlfind)
 target_link_libraries(hlfind_cli PRIVATE hlfind)
 target_compile_options(hlfind_cli PRIVATE -Wall -Wextra)
+target_compile_definitions(hlfind_cli PRIVATE HLF_FRONTEND_DIR="${CMAKE_SOURCE_DIR}/frontend")
 
 # --- Tests -------------------------------------------------------------------
 enable_testing()
@@ -58,6 +60,7 @@ add_executable(tests
   tests/test_prefilter.cpp
   tests/test_cluster.cpp
   tests/test_run.cpp
+  tests/test_server.cpp
 )
 target_include_directories(tests PRIVATE third_party)
 target_link_libraries(tests PRIVATE hlfind)

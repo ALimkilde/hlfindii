@@ -33,7 +33,7 @@ namespace {
 bool evaluate_profile(const SearchRasters& s, const LineModel& m, int r0, int c0, int r1, int c1,
                       double h_ref, Line& line) {
     const double L = line.length;
-    int ok_terrain = 0, ok_surface = 0;
+    int ok = 0;   // samples where both falls are safe
     double sum_terrain = 0, sum_surface = 0;
     bool blocked = false;
 
@@ -47,24 +47,24 @@ bool evaluate_profile(const SearchRasters& s, const LineModel& m, int r0, int c0
                 return false;
             }
         }
-        // NaN (no data) compares false everywhere: never an obstacle, never walkable.
-        if (h_ref - m.depth(Clearance::Backup, d, L) - terrain > 0) ++ok_terrain;
+        // Safe here if a backup fall clears the terrain and a leash fall clears
+        // the surface. NaN (no data) compares false: never an obstacle, never safe.
+        const double backup_terrain = h_ref - m.depth(Clearance::Backup, d, L) - terrain;
         const double leash_terrain = h_ref - m.depth(Clearance::Leash, d, L) - terrain;
-        if (leash_terrain > 0) sum_terrain += leash_terrain;
         const double leash_surface = h_ref - m.depth(Clearance::Leash, d, L) - surface;
-        if (leash_surface > 0) {
-            ++ok_surface;
+        if (backup_terrain > 0 && leash_surface > 0) {
+            ++ok;
+            sum_terrain += leash_terrain;
             sum_surface += leash_surface;
         }
         return true;
     });
     if (blocked) return false;
 
-    const int ok = std::min(ok_terrain, ok_surface);
     line.score = static_cast<double>(ok) / n;
     line.walkable_m = L * ok / n;
-    line.hmean_terrain = ok_terrain > 0 ? sum_terrain / ok_terrain : -1;
-    line.hmean_surface = ok_surface > 0 ? sum_surface / ok_surface : -1;
+    line.hmean_terrain = ok > 0 ? sum_terrain / ok : -1;
+    line.hmean_surface = ok > 0 ? sum_surface / ok : -1;
     line.hmean = std::min(line.hmean_terrain, line.hmean_surface);
     return true;
 }

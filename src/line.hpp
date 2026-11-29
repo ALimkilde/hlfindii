@@ -16,10 +16,10 @@ struct Line {
     double mid_terrain = 0;      // terrain height at the midpoint
     double height = 0;           // lower anchor height above mid_terrain
 
-    double score = 0;            // fraction of the line with enough space for both falls
+    double score = 0;            // fraction of the line where both falls are safe (see search.cpp)
     double walkable_m = 0;       // score * length
-    double hmean_terrain = 0;    // mean clearance below a leash fall, over the terrain (-1 if none)
-    double hmean_surface = 0;    //   ... over the surface (-1 if none)
+    double hmean_terrain = 0;    // mean space below a leash fall down to the terrain, over that part (-1 if none)
+    double hmean_surface = 0;    //   ... down to the surface (-1 if none)
     double hmean = 0;            // min of the two
 
     double mid_x() const { return (x1 + x2) / 2; }

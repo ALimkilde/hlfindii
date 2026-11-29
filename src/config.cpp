@@ -120,32 +120,25 @@ std::string quoted_list(const std::vector<std::string>& v) {
 
 }  // namespace
 
-Config load_config(const fs::path& path) {
-    toml::table root;
+namespace {
+
+toml::table parse_toml(std::string_view text, const std::string& source) {
     try {
-        root = toml::parse_file(path.string());
+        return toml::parse(text, source);
     } catch (const toml::parse_error& e) {
         std::ostringstream msg;
-        msg << path.string() << ": " << e.description() << " (line " << e.source().begin.line << ")";
+        msg << source << ": " << e.description() << " (line " << e.source().begin.line << ")";
         fail(msg.str());
     }
+}
 
-    for (const auto& [k, v] : root) {
-        static const std::set<std::string> known = {"dataset", "area", "search", "line_model", "anchors", "cluster"};
-        if (!known.contains(std::string(k.str()))) fail("unknown section [" + std::string(k.str()) + "]");
-    }
+void check_sections(const toml::table& root, const std::set<std::string>& allowed) {
+    for (const auto& [k, v] : root)
+        if (!allowed.contains(std::string(k.str()))) fail("section [" + std::string(k.str()) + "] not allowed here");
+}
 
-    Config c;
-    c.dataset = read_dataset(root, path.parent_path());
-
-    Section area(root, "area");
-    area.require("x_min", c.area.window.x_min);
-    area.require("y_min", c.area.window.y_min);
-    area.require("x_max", c.area.window.x_max);
-    area.require("y_max", c.area.window.y_max);
-    area.get("block_size_m", c.area.block_size_m);
-    area.check_no_unknown_keys();
-
+// The parameter sections; every key is optional.
+void read_params(const toml::table& root, Config& c) {
     Section search(root, "search");
     search.get("px_m", c.search.px_m);
     search.get("min_length_m", c.search.min_length_m);
@@ -168,17 +161,56 @@ Config load_config(const fs::path& path) {
     anchors.check_no_unknown_keys();
 
     Section cluster(root, "cluster");
+    cluster.get("enabled", c.cluster.enabled);
     cluster.get("radius_m", c.cluster.radius_m);
     cluster.get("keep", c.cluster.keep);
     cluster.check_no_unknown_keys();
+}
 
+}  // namespace
+
+Config load_config(const fs::path& path) {
+    std::ifstream in(path);
+    if (!in) fail("cannot open " + path.string());
+    std::stringstream text;
+    text << in.rdbuf();
+    const toml::table root = parse_toml(text.str(), path.string());
+
+    check_sections(root, {"dataset", "area", "search", "line_model", "anchors", "cluster"});
+
+    Config c;
+    c.dataset = read_dataset(root, path.parent_path());
+
+    Section area(root, "area");
+    area.require("x_min", c.area.window.x_min);
+    area.require("y_min", c.area.window.y_min);
+    area.require("x_max", c.area.window.x_max);
+    area.require("y_max", c.area.window.y_max);
+    area.get("block_size_m", c.area.block_size_m);
+    area.check_no_unknown_keys();
+
+    read_params(root, c);
     validate(c);
     return c;
 }
 
-void write_config(const Config& c, const fs::path& path) {
-    std::ofstream out(path);
-    if (!out) fail("cannot write " + path.string());
+void apply_overrides(Config& cfg, std::string_view toml_text) {
+    const toml::table root = parse_toml(toml_text, "overrides");
+    check_sections(root, {"search", "line_model", "anchors", "cluster"});
+    Config c = cfg;
+    read_params(root, c);
+    validate(c);
+    cfg = c;
+}
+
+std::string config_json(const Config& cfg) {
+    std::ostringstream out;
+    out << toml::json_formatter{parse_toml(config_toml(cfg), "config")};
+    return out.str();
+}
+
+std::string config_toml(const Config& c) {
+    std::ostringstream out;
 
     const Window& w = c.area.window;
     out << "# Resolved hlfind config: every value used by the run.\n\n";
@@ -197,8 +229,15 @@ void write_config(const Config& c, const fs::path& path) {
         m.obstacle_free_m);
     out << std::format("[anchors]\nmax_tree_anchor_m = {}\nmax_tree_fraction = {}\n\n",
                        c.anchors.max_tree_anchor_m, c.anchors.max_tree_fraction);
-    out << std::format("[cluster]\nradius_m = {}\nkeep = {}\n", c.cluster.radius_m, quoted_list(c.cluster.keep));
-    if (!out) fail("error writing " + path.string());
+    out << std::format("[cluster]\nenabled = {}\nradius_m = {}\nkeep = {}\n", c.cluster.enabled, c.cluster.radius_m,
+                       quoted_list(c.cluster.keep));
+    return out.str();
+}
+
+void write_config(const Config& c, const fs::path& path) {
+    std::ofstream out(path);
+    out << config_toml(c);
+    if (!out) fail("cannot write " + path.string());
 }
 
 }  // namespace hlf

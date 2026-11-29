@@ -1,5 +1,5 @@
 #pragma once
-// Map coordinates (transverse Mercator, GRS80) -> geographic latitude/longitude.
+// Map coordinates (transverse Mercator, GRS80) <-> geographic latitude/longitude.
 //
 // Covers UTM (e.g. ETRS89 / UTM 32N for Denmark) and SWEREF99 TM (Sweden).
 // The result is ETRS89/SWEREF99 lat/lon, which equals WGS84 to within ~1 m;
@@ -23,5 +23,12 @@ struct LatLon {
 };
 
 LatLon to_latlon(const TransverseMercator& tm, double easting, double northing);
+
+struct MapPoint {
+    double x = 0;   // easting [m]
+    double y = 0;   // northing [m]
+};
+
+MapPoint from_latlon(const TransverseMercator& tm, LatLon p);
 
 }  // namespace hlf

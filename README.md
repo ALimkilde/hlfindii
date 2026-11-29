@@ -17,7 +17,20 @@ Requires CMake ≥ 3.20, a C++20 compiler and liblz4 (`apt install liblz4-dev`).
 ./build/hlfind configs/benchmark.toml -o out/benchmark [-j threads]
 ```
 
-Writes `lines.csv` (clustered spots), `raw_lines.csv` (every valid line) and
+Writes `lines.csv` (clustered spots), `spots.json` (the same, for the frontend), `raw_lines.csv` (every valid line) and
 `config.toml` (the resolved config, i.e. every value the run used) to the output
 folder. See `configs/benchmark.toml` for the config format and `src/params.hpp`
 for all parameters and their defaults.
+
+## Explore in the browser
+
+```
+./build/hlfind configs/zealand.toml -o db/zealand
+./build/hlfind serve db/zealand          # then open http://localhost:8080
+```
+
+`serve` shows a run's output folder on an OpenStreetMap map (only on localhost).
+Your spot marks (status, rating 1-10, note) and rejected areas are saved in
+`db/zealand/marks.json`. "Search area" re-runs the search on a rectangle
+(≤ 25 km²) with changed parameters, e.g. without clustering, and shows the
+result as a temporary overlay.

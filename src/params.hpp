@@ -36,6 +36,7 @@ struct AnchorParams {
 };
 
 struct ClusterParams {
+    bool enabled = true;          // false: keep every raw line
     double radius_m = 50;
     // Which line to keep per cluster; one line is kept for each metric.
     std::vector<std::string> keep = {"walkable", "rigging_height", "hmean"};
