@@ -5,6 +5,8 @@
 //   GET  /api/spots           <db>/spots.json
 //   GET  /api/marks           <db>/marks.json (an empty set if missing)
 //   PUT  /api/marks           replace <db>/marks.json (the frontend owns its format)
+//   GET  /api/profile?x1=&y1=&x2=&y2=
+//        -> terrain and surface every native pixel along the line (map coordinates)
 //   POST /api/search?south=&west=&north=&east=
 //        body: TOML parameter overrides, e.g. "[search]\nmin_score = 0.3"
 //        -> searches the lat/lon rectangle with the database's config plus the

@@ -3,6 +3,7 @@
 import * as api from './api.js';
 import { colorFor, groupNearby } from './geo.js';
 import { MapView, OVERLAY_COLOR } from './mapview.js';
+import { drawProfile } from './profile.js';
 import { Marks } from './marks.js';
 import * as ui from './ui.js';
 
@@ -120,11 +121,31 @@ function showDetails() {
     },
     onClose: closeDetails,
   });
+  map.resize();
+  showProfile();
+}
+
+// Profiles are fetched once per line (or mark) and kept.
+const profiles = new WeakMap();
+
+async function showProfile() {
+  const { line, mark } = state.selected;
+  const target = line ?? mark;
+  const el = document.getElementById('d-profile');
+  if (!profiles.has(target)) profiles.set(target, api.getProfile(target));
+  try {
+    const profile = await profiles.get(target);
+    if (el.isConnected) drawProfile(el, profile, line, state.data.config.line_model);
+  } catch (e) {
+    profiles.delete(target);
+    if (el.isConnected) el.innerHTML = `<span class="error">No profile: ${e.message}</span>`;
+  }
 }
 
 function closeDetails() {
   state.selected = null;
   ui.hideDetails();
+  map.resize();
   render();
 }
 

@@ -115,7 +115,7 @@ export function renderLegend(metric, range) {
 
 // line may be null when showing a mark whose spot is not in the data.
 export function renderDetails({ line, mark, overlay }, { onSave, onRemove, onClose }) {
-  const el = $('details');
+  const el = $('spot-pane');
   el.hidden = false;
   const src = line ?? mark;
   const midLat = line ? line.mid_lat : (mark.lat1 + mark.lat2) / 2;
@@ -135,6 +135,7 @@ export function renderDetails({ line, mark, overlay }, { onSave, onRemove, onClo
 
   el.innerHTML = `
     <h2>${overlay ? 'Search result' : line ? 'Spot' : 'Marked spot'} <button id="d-close" style="float:right">×</button></h2>
+    <div id="d-profile" class="profile">Loading profile…</div>
     <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
     <div class="links row">
       <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${midLat},${midLon}">Google Maps</a>
@@ -166,7 +167,7 @@ export function renderDetails({ line, mark, overlay }, { onSave, onRemove, onClo
 }
 
 export function hideDetails() {
-  $('details').hidden = true;
+  $('spot-pane').hidden = true;
 }
 
 export function detailsMessage(text, isError = false) {

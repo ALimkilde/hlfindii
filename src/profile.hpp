@@ -1,7 +1,10 @@
 #pragma once
-// Sampling a raster along a straight line between two pixels.
+// Sampling rasters along a straight line.
 
 #include <cmath>
+#include <vector>
+
+#include "dataset.hpp"
 
 namespace hlf {
 
@@ -21,5 +24,15 @@ int for_each_sample(int r0, int c0, int r1, int c1, double length_m, F&& f) {
     }
     return n;
 }
+
+// Terrain and surface heights along the line from (x1, y1) to (x2, y2), at the
+// dataset's native pixel size (no downsampling), for inspecting a line.
+// d is the distance from (x1, y1); no data is NaN. Without a surface layer,
+// surface equals terrain.
+struct Profile {
+    std::vector<double> d;
+    std::vector<float> terrain, surface;
+};
+Profile sample_profile(const Dataset& ds, double x1, double y1, double x2, double y2);
 
 }  // namespace hlf

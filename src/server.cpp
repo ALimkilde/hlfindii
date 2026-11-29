@@ -3,6 +3,7 @@
 #include <httplib/httplib.h>
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <fstream>
 #include <mutex>
@@ -11,6 +12,7 @@
 
 #include "config.hpp"
 #include "output.hpp"
+#include "profile.hpp"
 #include "projection.hpp"
 #include "run.hpp"
 
@@ -65,6 +67,16 @@ Window window_of(const TransverseMercator& crs, double south, double west, doubl
     return w;
 }
 
+std::string profile_json(const Profile& p) {
+    auto array = [](const auto& v) {
+        std::string out = "[";
+        for (size_t i = 0; i < v.size(); ++i)
+            out += (i ? "," : "") + (std::isnan(v[i]) ? std::string("null") : std::format("{:.2f}", v[i]));
+        return out + "]";
+    };
+    return "{\"d\":" + array(p.d) + ",\"terrain\":" + array(p.terrain) + ",\"surface\":" + array(p.surface) + "}";
+}
+
 }  // namespace
 
 struct Server::Impl {
@@ -111,6 +123,17 @@ Server::Server(ServerOptions opts) : impl_(std::make_unique<Impl>()) {
             res.set_content("{}", "application/json");
         } catch (const std::exception& e) {
             send_error(res, 500, e.what());
+        }
+    });
+
+    s.http.Get("/api/profile", [&s](const httplib::Request& req, httplib::Response& res) {
+        try {
+            const double x1 = number_param(req, "x1"), y1 = number_param(req, "y1");
+            const double x2 = number_param(req, "x2"), y2 = number_param(req, "y2");
+            if (std::hypot(x2 - x1, y2 - y1) > 5000) return send_error(res, 400, "line longer than 5 km");
+            res.set_content(profile_json(sample_profile(s.base.dataset, x1, y1, x2, y2)), "application/json");
+        } catch (const std::exception& e) {
+            send_error(res, 400, e.what());
         }
     });
 

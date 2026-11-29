@@ -2,6 +2,7 @@
 
 #include <httplib/httplib.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <thread>
@@ -77,6 +78,20 @@ TEST_CASE("Server endpoints") {
         r = client.Put("/api/marks", "not json", "application/json");
         CHECK(r->status == 400);
         CHECK(client.Get("/api/marks")->body == marks);   // unchanged
+    }
+
+    SUBCASE("profile") {
+        if (!fs::exists(fs::path(HLF_DATA_DIR) / "all_denmark_UTM_32N_LZ4")) return;
+        // The benchmark line found by test_search: 204 m, so ~103 samples at 2 m.
+        auto r = client.Get("/api/profile?x1=532742&y1=6179000&x2=532946&y2=6178990");
+        REQUIRE(r);
+        CHECK(r->status == 200);
+        const size_t samples = std::count(r->body.begin(), r->body.end(), ',') / 3 + 1;
+        MESSAGE(samples << " samples");
+        CHECK(samples > 95);
+        CHECK(samples < 110);
+        CHECK(r->body.find("\"surface\":[") != std::string::npos);
+        CHECK(client.Get("/api/profile?x1=0&y1=0&x2=9000&y2=0")->status == 400);
     }
 
     SUBCASE("search errors") {

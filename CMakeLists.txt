@@ -31,6 +31,7 @@ add_library(hlfind
   src/cluster.cpp
   src/output.cpp
   src/run.cpp
+  src/profile.cpp
   src/server.cpp
 )
 target_include_directories(hlfind PUBLIC src)

@@ -11,6 +11,11 @@ export async function getSpots() {
   return check(await fetch('/api/spots'));
 }
 
+// Terrain and surface along a line (anything with x1, y1, x2, y2 in map coordinates).
+export async function getProfile({ x1, y1, x2, y2 }) {
+  return check(await fetch(`/api/profile?${new URLSearchParams({ x1, y1, x2, y2 })}`));
+}
+
 export async function getMarks() {
   return check(await fetch('/api/marks'));
 }

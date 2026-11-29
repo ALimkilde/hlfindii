@@ -87,6 +87,11 @@ export class MapView {
     }
   }
 
+  // Call after the map's size changes (e.g. a side pane opens).
+  resize() {
+    this.map.invalidateSize();
+  }
+
   fitLines(lines) {
     if (!lines.length) return;
     const b = L.latLngBounds(lines.flatMap((l) => [[l.lat1, l.lon1], [l.lat2, l.lon2]]));
