@@ -6,10 +6,10 @@
 //     h_ref - terrain(mid) > required_mid_drop(L)
 // where h_ref <= anchor(p) for both anchors p, and the midpoint pixel lies
 // within L/2 (+1 px for rounding) of p. The length range is split into bands
-// [L_k, L_k+1]. For a line in band k, required_mid_drop(L) >= required_mid_drop(L_k)
+// [L_k, L_k+1]. For a line in band k, required_mid_drop(L) >= min_required_mid_drop(L_k, L_k+1)
 // and the midpoint is within L_k+1 / 2 (+1 px), so both anchors satisfy
 //     anchor(p) - (min terrain in the square of that radius around p)
-//         > required_mid_drop(L_k)
+//         > min_required_mid_drop(L_k, L_k+1)
 // Bit k of a pixel is set when it satisfies this for band k.
 
 #include <cstdint>

@@ -20,6 +20,11 @@ namespace fs = std::filesystem;
 
 [[noreturn]] void fail(const std::string& msg) { throw std::runtime_error("config: " + msg); }
 
+template <class T>
+constexpr bool is_list = false;
+template <class E>
+constexpr bool is_list<std::vector<E>> = true;
+
 // Reads values from one [section], remembering which keys were used so that
 // unknown keys can be reported.
 class Section {
@@ -35,14 +40,16 @@ public:
         used_.insert(key);
         const toml::node* n = table_ ? table_->get(key) : nullptr;
         if (!n) return;
-        if constexpr (std::is_same_v<T, std::vector<std::string>>) {
+        if constexpr (is_list<T>) {
+            using E = typename T::value_type;
+            const char* what = std::is_same_v<E, std::string> ? " must be a list of strings" : " must be a list of numbers";
             const toml::array* arr = n->as_array();
-            if (!arr) fail(where(key) + " must be a list of strings");
+            if (!arr) fail(where(key) + what);
             out.clear();
             for (const auto& item : *arr) {
-                auto s = item.value<std::string>();
-                if (!s) fail(where(key) + " must be a list of strings");
-                out.push_back(*s);
+                auto v = item.value<E>();
+                if (!v) fail(where(key) + what);
+                out.push_back(*v);
             }
         } else {
             auto v = n->value<T>();
@@ -105,6 +112,18 @@ void validate(const Config& c) {
     if (!(ratio >= 1 && std::abs(ratio - std::round(ratio)) < 1e-9))
         fail(std::format("search.px_m must be a whole multiple of the tile pixel size ({} m)", c.dataset.px_m));
 
+    const LineModelParams& m = c.line_model;
+    const size_t n = m.band_from_m.size();
+    if (n == 0 || m.band_from_m[0] != 0) fail("line_model.band_from_m must start at 0");
+    if (m.sag_ratio.size() != n || m.backup_b0_m.size() != n || m.backup_b1.size() != n)
+        fail("line_model: band_from_m, sag_ratio, backup_b0_m and backup_b1 must have the same length");
+    for (size_t i = 0; i < n; ++i) {
+        if (i > 0 && !(m.band_from_m[i] > m.band_from_m[i - 1])) fail("line_model.band_from_m must be increasing");
+        // The prefilter needs the required midpoint drop to grow with L within a band.
+        if (!(m.sag_ratio[i] + m.backup_b1[i] > 0)) fail("line_model: need sag_ratio + backup_b1 > 0 in every band");
+    }
+    if (!(m.walk_shape >= 0 && m.backup_shape >= 0)) fail("line_model: walk_shape and backup_shape must be >= 0");
+
     if (!(c.cluster.radius_m > 0)) fail("cluster.radius_m must be positive");
     for (const auto& name : c.cluster.keep)
         if (!is_known_metric(name))
@@ -112,6 +131,12 @@ void validate(const Config& c) {
 }
 
 std::string format_name(TileFormat f) { return f == TileFormat::Lz4 ? "lz4" : "png"; }
+
+std::string number_list(const std::vector<double>& v) {
+    std::string out = "[";
+    for (size_t i = 0; i < v.size(); ++i) out += std::format("{}{}", i ? ", " : "", v[i]);
+    return out + "]";
+}
 
 std::string quoted_list(const std::vector<std::string>& v) {
     std::string out = "[";
@@ -148,11 +173,14 @@ void read_params(const toml::table& root, Config& c) {
     search.check_no_unknown_keys();
 
     Section lm(root, "line_model");
+    lm.get("band_from_m", c.line_model.band_from_m);
     lm.get("sag_ratio", c.line_model.sag_ratio);
-    lm.get("mid_clearance_m", c.line_model.mid_clearance_m);
-    lm.get("walk_clearance_m", c.line_model.walk_clearance_m);
+    lm.get("backup_b0_m", c.line_model.backup_b0_m);
+    lm.get("backup_b1", c.line_model.backup_b1);
+    lm.get("walk_shape", c.line_model.walk_shape);
+    lm.get("backup_shape", c.line_model.backup_shape);
     lm.get("leash_clearance_m", c.line_model.leash_clearance_m);
-    lm.get("backup_clearance_m", c.line_model.backup_clearance_m);
+    lm.get("walk_clearance_m", c.line_model.walk_clearance_m);
     lm.get("obstacle_free_m", c.line_model.obstacle_free_m);
     lm.check_no_unknown_keys();
 
@@ -224,10 +252,11 @@ std::string config_toml(const Config& c) {
                        s.px_m, s.min_length_m, s.max_length_m, s.min_score);
     const LineModelParams& m = c.line_model;
     out << std::format(
-        "[line_model]\nsag_ratio = {}\nmid_clearance_m = {}\nwalk_clearance_m = {}\n"
-        "leash_clearance_m = {}\nbackup_clearance_m = {}\nobstacle_free_m = {}\n\n",
-        m.sag_ratio, m.mid_clearance_m, m.walk_clearance_m, m.leash_clearance_m, m.backup_clearance_m,
-        m.obstacle_free_m);
+        "[line_model]\nband_from_m = {}\nsag_ratio = {}\nbackup_b0_m = {}\nbackup_b1 = {}\n"
+        "walk_shape = {}\nbackup_shape = {}\nleash_clearance_m = {}\nwalk_clearance_m = {}\n"
+        "obstacle_free_m = {}\n\n",
+        number_list(m.band_from_m), number_list(m.sag_ratio), number_list(m.backup_b0_m), number_list(m.backup_b1),
+        m.walk_shape, m.backup_shape, m.leash_clearance_m, m.walk_clearance_m, m.obstacle_free_m);
     out << std::format("[anchors]\nmax_tree_anchor_m = {}\nmax_tree_fraction = {}\n\n",
                        c.anchors.max_tree_anchor_m, c.anchors.max_tree_fraction);
     out << std::format("[cluster]\nenabled = {}\nradius_m = {}\nkeep = {}\n", c.cluster.enabled, c.cluster.radius_m,

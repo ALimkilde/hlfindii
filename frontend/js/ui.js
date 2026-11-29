@@ -223,7 +223,10 @@ export function renderSearchPanel(bounds, config, { onRun, onCancel }) {
         const input = $(`s-${section}-${key}`);
         let v;
         if (typeof value === 'boolean') v = input.checked;
-        else if (Array.isArray(value)) v = input.value.split(',').map((s) => s.trim()).filter(Boolean);
+        else if (Array.isArray(value)) {
+          v = input.value.split(',').map((s) => s.trim()).filter(Boolean);
+          if (value.every((x) => typeof x === 'number')) v = v.map(Number);
+        }
         else v = Number(input.value);
         if (JSON.stringify(v) !== JSON.stringify(value)) lines.push(`${key} = ${tomlValue(v)}`);
       }

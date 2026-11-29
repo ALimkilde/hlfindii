@@ -13,6 +13,20 @@ const COLORS = {
 
 const SVG = 'http://www.w3.org/2000/svg';
 
+// The depths of src/hl_model.hpp for a line of length L.
+function lineModel(model, L) {
+  let b = 0;
+  while (b + 1 < model.band_from_m.length && L >= model.band_from_m[b + 1]) b++;
+  const shape = (d, k) => {
+    const g = (4 * d * (L - d)) / (L * L);
+    return (g * (1 + k)) / (1 + k * g);
+  };
+  const sag = (d) => model.sag_ratio[b] * L * shape(d, model.walk_shape);
+  const leash = (d) => sag(d) + model.leash_clearance_m;
+  const backup = (d) => leash(d) + (model.backup_b0_m[b] + model.backup_b1[b] * L) * shape(d, model.backup_shape);
+  return { sag, leash, backup };
+}
+
 // profile: {d, terrain, surface} from /api/profile; line: the Line (null for a
 // mark without one: then only the ground is drawn); model: config.line_model.
 export function drawProfile(el, profile, line, model) {
@@ -30,12 +44,11 @@ export function drawProfile(el, profile, line, model) {
   // Model curves: depths below the lower anchor.
   const curves = {};
   if (line) {
-    const sag = (d) => (4 * model.sag_ratio * d * (L - d)) / L;
-    const at = (extra) => profile.d.map((d) => -sag(d) - extra);
-    curves.line = at(0);
-    curves.walk = at(model.walk_clearance_m);
-    curves.leash = at(model.leash_clearance_m);
-    curves.backup = at(model.backup_clearance_m);
+    const depth = lineModel(model, L);
+    curves.line = profile.d.map((d) => -depth.sag(d));
+    curves.walk = profile.d.map((d) => -depth.sag(d) - model.walk_clearance_m);
+    curves.leash = profile.d.map((d) => -depth.leash(d));
+    curves.backup = profile.d.map((d) => -depth.backup(d));
   }
 
   const all = [...terrain, ...surface, ...Object.values(curves).flat(), ...anchors.map((a) => a[1])].filter(Number.isFinite);

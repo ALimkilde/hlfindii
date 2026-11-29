@@ -142,7 +142,7 @@ std::vector<Line> search_block(const SearchRasters& s, const Window& core, const
     for (int k = 0; k < AnchorCandidates::bands; ++k) {
         const uint8_t bit = static_cast<uint8_t>(1u << k);
         const double L_lo = sp.min_length_m + k * step, L_hi = L_lo + step;
-        const double drop = model.required_mid_drop(L_lo);
+        const double drop = model.min_required_mid_drop(L_lo, L_hi);
         // Distance anchor -> midpoint pixel, in pixels, with 1 px margin for rounding.
         const double m_lo = L_lo / g.px / 2 - 1, m_hi = L_hi / g.px / 2 + 1;
 

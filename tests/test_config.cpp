@@ -51,7 +51,7 @@ TEST_CASE("Minimal config uses defaults") {
     CHECK(c.area.window.x_max == 540000);
     CHECK(c.area.block_size_m == 5000);
     CHECK(c.search.px_m == 4);
-    CHECK(c.line_model.backup_clearance_m == 8.5);
+    CHECK(c.line_model.band_from_m.size() == 6);
     CHECK(c.cluster.keep.size() == 3);
 }
 
@@ -76,6 +76,8 @@ TEST_CASE("Errors are reported clearly") {
     CHECK(contains(error_of("[dataset]\nroot = \"x\"\n"), "area.x_min is required"));
     CHECK(contains(error_of("[dataset\n"), "line 1"));
     CHECK(contains(error_of(minimal + "[cluster]\nkeep = [\"hight\"]\n"), "unknown metric \"hight\""));
+    CHECK(contains(error_of(minimal + "[line_model]\nsag_ratio = [0.1]\n"), "same length"));
+    CHECK(contains(error_of(minimal + "[line_model]\nsag_ratio = 0.1\n"), "list of numbers"));
 }
 
 TEST_CASE("write_config round-trips") {
@@ -83,7 +85,10 @@ TEST_CASE("write_config round-trips") {
 [search]
 min_score = 0.6
 [line_model]
-sag_ratio = 0.07
+band_from_m = [0, 100]
+sag_ratio = [0.07, 0.06]
+backup_b0_m = [5, 10]
+backup_b1 = [0.01, 0]
 [anchors]
 max_tree_fraction = 0.3
 [cluster]
@@ -96,8 +101,9 @@ keep = ["score", "hmean"]
     CHECK(b.dataset.format == a.dataset.format);
     CHECK(b.area.window.y_min == a.area.window.y_min);
     CHECK(b.search.min_score == 0.6);
-    CHECK(b.line_model.sag_ratio == 0.07);
-    CHECK(b.line_model.backup_clearance_m == a.line_model.backup_clearance_m);
+    CHECK(b.line_model.sag_ratio == std::vector<double>{0.07, 0.06});
+    CHECK(b.line_model.backup_b1 == a.line_model.backup_b1);
+    CHECK(b.line_model.leash_clearance_m == a.line_model.leash_clearance_m);
     CHECK(b.anchors.max_tree_fraction == 0.3);
     CHECK(b.cluster.keep == a.cluster.keep);
 }

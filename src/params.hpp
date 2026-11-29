@@ -15,17 +15,19 @@ struct SearchParams {
     double min_score = 0.5;       // minimum walkable fraction of a line
 };
 
-// The highline itself: how much it sags and how much space it needs below it.
-// Depths are measured down from the height of the lower anchor. At distance d
-// from an anchor the line hangs  sag(d) = 4 * sag_ratio * d * (L - d) / L
-// metres down (a parabola with maximum sag_ratio * L at the middle).
-// See hl_model.hpp.
+// The highline itself: how deep a walker, a leash fall and a backup fall reach
+// below the lower anchor. Fitted to hlsimii simulations, one row per rigging
+// band (pinktube, nylon, joker, y2k + joker, y2k, long y2k); see
+// docs/height_rule.md and hl_model.hpp.
 struct LineModelParams {
-    double sag_ratio = 0.08;
-    double mid_clearance_m = 8;       // required drop at the midpoint, beyond the sag
+    std::vector<double> band_from_m = {0, 50, 70, 160, 250, 700};   // band starts at this length
+    std::vector<double> sag_ratio = {0.0978, 0.0906, 0.0762, 0.0589, 0.0550, 0.0551};   // walker depth at mid-span / L
+    std::vector<double> backup_b0_m = {-0.81, -0.52, 4.82, 7.56, 10.58, 14.85};   // backup fall at mid-span,
+    std::vector<double> backup_b1 = {0.0376, 0.0485, 0.0162, 0.0085, 0.0033, -0.0035};   // beyond the leash fall: b0 + b1 L
+    double walk_shape = 0.3;          // fullness of the walker profile (0: parabola)
+    double backup_shape = 1.5;        // fullness of the backup fall profile
+    double leash_clearance_m = 4.4;   // leash fall: feet this far below the walker's ring
     double walk_clearance_m = 1;      // walker on the line: nothing may be closer than this
-    double leash_clearance_m = 5;     // leash fall: surface must be this far below the sagged line
-    double backup_clearance_m = 8.5;  // backup fall: terrain must be this far below the sagged line
     double obstacle_free_m = 10;      // obstacles within this distance of an anchor are ignored
 };
 

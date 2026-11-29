@@ -54,7 +54,7 @@ AnchorCandidates anchor_candidates(const SearchRasters& s, const SearchParams& s
         const double L_lo = sp.min_length_m + k * step, L_hi = L_lo + step;
         const int radius = static_cast<int>(std::ceil(L_hi / 2 / s.terrain.geo.px)) + 1;
         const Raster<float> low = min_filter(s.terrain, radius);
-        const double min_drop = model.required_mid_drop(L_lo);
+        const double min_drop = model.min_required_mid_drop(L_lo, L_hi);
         const uint8_t bit = static_cast<uint8_t>(1u << k);
         for (size_t i = 0; i < out.mask.data.size(); ++i)
             if (s.anchor.data[i] - low.data[i] > min_drop) out.mask.data[i] |= bit;   // NaN -> not set

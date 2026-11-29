@@ -16,14 +16,27 @@ TEST_CASE("LineModel with default parameters") {
     const LineModel m{LineModelParams{}};
     CHECK(m.sag(0, 100) == 0);
     CHECK(m.sag(100, 100) == 0);
-    CHECK(m.sag(50, 100) == doctest::Approx(8));          // 0.08 * L at the middle
+    CHECK(m.sag(50, 100) == doctest::Approx(7.62));        // joker band: 0.0762 * L at the middle
     CHECK(m.sag(20, 100) == doctest::Approx(m.sag(80, 100)));
-    CHECK(m.required_mid_drop(60) == doctest::Approx(12.8));   // old hlheight(60)
-    CHECK(m.depth(Clearance::Backup, 50, 100) == doctest::Approx(16.5));
+    CHECK(m.sag(20, 100) > 0.64 * 7.62);                   // fuller than the parabola 4u(1-u)
     CHECK(m.depth(Clearance::Walk, 0, 100) == doctest::Approx(1));
+    CHECK(m.depth(Clearance::Leash, 0, 100) == doctest::Approx(4.4));
+    CHECK(m.depth(Clearance::Backup, 0, 100) == doctest::Approx(4.4));   // meets the leash fall at the anchors
+    CHECK(m.depth(Clearance::Backup, 50, 100) == doctest::Approx(7.62 + 4.4 + 4.82 + 1.62));
+    CHECK(m.required_mid_drop(60) == doctest::Approx(0.0906 * 60 + 4.4 - 0.52 + 0.0485 * 60));   // nylon band
     CHECK_FALSE(m.checks_obstacles_at(10, 100));
     CHECK(m.checks_obstacles_at(11, 100));
     CHECK_FALSE(m.checks_obstacles_at(90, 100));
+}
+
+TEST_CASE("min_required_mid_drop is a lower bound across band starts") {
+    const LineModel m{LineModelParams{}};
+    // The walker sags less on y2k: the required drop falls where that band starts at 160 m.
+    CHECK(m.required_mid_drop(160) < m.required_mid_drop(159.9));
+    CHECK(m.min_required_mid_drop(150, 170) == doctest::Approx(m.required_mid_drop(160)));
+    CHECK(m.min_required_mid_drop(100, 140) == doctest::Approx(m.required_mid_drop(100)));
+    for (double L = 30; L <= 3000; L += 7.3)
+        CHECK(m.required_mid_drop(L) >= m.min_required_mid_drop(L - 50, L) - 1e-9);
 }
 
 TEST_CASE("downsample") {

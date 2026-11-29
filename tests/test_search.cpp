@@ -45,7 +45,7 @@ TEST_CASE("Two towers give exactly one line") {
 
 TEST_CASE("A tree in the middle blocks the line") {
     auto s = two_towers();
-    s.surface(50, 32) = 35;   // 31 m would still be OK: 40 - (sag 8 + walk 1)
+    s.surface(50, 32) = 35;   // 31 m would still be OK: 40 - (sag 7.6 + walk 1)
     CHECK(search_block(s, everything, SearchParams{}, model).empty());
 }
 
@@ -57,8 +57,8 @@ TEST_CASE("A tree next to an anchor is ignored") {
 
 TEST_CASE("Too low for the midpoint check") {
     auto s = two_towers();
-    // Midpoint is between columns 32 and 33; drop 15 m < required 16 m.
-    s.terrain(50, 32) = s.terrain(50, 33) = 25;
+    // Midpoint is between columns 32 and 33; drop 18 m < required 18.5 m (backup fall at mid-span).
+    s.terrain(50, 32) = s.terrain(50, 33) = 22;
     s.surface = s.terrain;
     CHECK(search_block(s, everything, SearchParams{}, model).empty());
 }
