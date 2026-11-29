@@ -48,6 +48,7 @@ TEST_CASE("Server endpoints") {
     const fs::path db = make_db();
     ServerOptions opts;
     opts.db_dir = db;
+    opts.marks_file = db / "marks.json";
     opts.frontend_dir = db / "frontend";
     opts.port = 0;   // any free port
     opts.threads = 2;

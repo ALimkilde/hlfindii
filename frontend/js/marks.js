@@ -1,4 +1,4 @@
-// Your marks, stored by the server in <db>/marks.json:
+// Your marks, stored by the server in a marks file (default db/marks.json, shared by all dbs):
 //   { version: 1,
 //     spots: [{x1, y1, x2, y2, lat1, lon1, lat2, lon2, status, rating, note, updated}],
 //     areas: [{south, west, north, east, rating: 0, note, created}] }

@@ -1,9 +1,11 @@
 // hlfind: search an area for highline spots, and explore the results.
 //
 //   hlfind <config.toml> [-o <output dir>] [-j <threads>]
-//   hlfind serve <db dir> [--port <port>] [-j <threads>] [--frontend <dir>]
+//   hlfind serve <db dir> [--port <port>] [-j <threads>] [--frontend <dir>] [--marks <file>]
 //
 // A db dir is the output dir of a search run; `serve` opens it in the browser.
+// Marks are kept in marks.json next to the db dir (db/zealand -> db/marks.json),
+// so all dbs in one folder share them.
 //
 // Writes to <output dir>: lines.csv (clustered lines), raw_lines.csv (every
 // valid line), spots.json (clustered lines + config, for the frontend) and
@@ -25,7 +27,7 @@ namespace {
 
 int usage() {
     std::cerr << "usage: hlfind <config.toml> [-o <output dir>] [-j <threads>]\n"
-                 "       hlfind serve <db dir> [--port <port>] [-j <threads>] [--frontend <dir>]\n";
+                 "       hlfind serve <db dir> [--port <port>] [-j <threads>] [--frontend <dir>] [--marks <file>]\n";
     return 2;
 }
 
@@ -35,10 +37,11 @@ int serve(int argc, char** argv) {
     opts.threads = static_cast<int>(std::thread::hardware_concurrency());
     for (int i = 2; i < argc; ++i) {
         const std::string arg = argv[i];
-        if ((arg == "--port" || arg == "-j" || arg == "--frontend") && i + 1 < argc) {
+        if ((arg == "--port" || arg == "-j" || arg == "--frontend" || arg == "--marks") && i + 1 < argc) {
             const std::string value = argv[++i];
             if (arg == "--port") opts.port = std::stoi(value);
             else if (arg == "-j") opts.threads = std::stoi(value);
+            else if (arg == "--marks") opts.marks_file = value;
             else opts.frontend_dir = value;
         } else if (!arg.empty() && arg[0] != '-' && opts.db_dir.empty()) {
             opts.db_dir = arg;
@@ -47,11 +50,13 @@ int serve(int argc, char** argv) {
         }
     }
     if (opts.db_dir.empty()) return usage();
+    if (opts.marks_file.empty()) opts.marks_file = (opts.db_dir / ".." / "marks.json").lexically_normal();
 
     try {
         hlf::Server server(opts);
         const int port = server.bind();
-        std::printf("serving %s at http://localhost:%d  (Ctrl+C to stop)\n", opts.db_dir.string().c_str(), port);
+        std::printf("serving %s (marks: %s) at http://localhost:%d  (Ctrl+C to stop)\n",
+                    opts.db_dir.string().c_str(), opts.marks_file.string().c_str(), port);
         std::fflush(stdout);
         server.run();
     } catch (const std::exception& e) {

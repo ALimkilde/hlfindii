@@ -3,8 +3,8 @@
 //
 //   GET  /...                 files from the frontend folder
 //   GET  /api/spots           <db>/spots.json
-//   GET  /api/marks           <db>/marks.json (an empty set if missing)
-//   PUT  /api/marks           replace <db>/marks.json (the frontend owns its format)
+//   GET  /api/marks           the marks file (an empty set if missing)
+//   PUT  /api/marks           replace the marks file (the frontend owns its format)
 //   GET  /api/profile?x1=&y1=&x2=&y2=
 //        -> terrain and surface every native pixel along the line (map coordinates)
 //   POST /api/search?south=&west=&north=&east=
@@ -22,6 +22,7 @@ namespace hlf {
 
 struct ServerOptions {
     std::filesystem::path db_dir;          // contains config.toml and spots.json
+    std::filesystem::path marks_file;      // your marks; can be shared by several dbs
     std::filesystem::path frontend_dir;
     std::string host = "127.0.0.1";
     int port = 8080;                       // 0: any free port

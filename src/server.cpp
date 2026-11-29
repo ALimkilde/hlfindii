@@ -106,7 +106,7 @@ Server::Server(ServerOptions opts) : impl_(std::make_unique<Impl>()) {
 
     s.http.Get("/api/marks", [&s](const httplib::Request&, httplib::Response& res) {
         std::lock_guard lock(s.marks_mutex);
-        const fs::path p = s.opts.db_dir / "marks.json";
+        const fs::path& p = s.opts.marks_file;
         res.set_content(fs::exists(p) ? read_file(p) : R"({"spots":[],"areas":[]})", "application/json");
     });
 
@@ -116,7 +116,8 @@ Server::Server(ServerOptions opts) : impl_(std::make_unique<Impl>()) {
         if (req.body.size() > 20'000'000) return send_error(res, 413, "marks too large");
 
         std::lock_guard lock(s.marks_mutex);
-        const fs::path p = s.opts.db_dir / "marks.json", tmp = s.opts.db_dir / "marks.json.tmp";
+        const fs::path& p = s.opts.marks_file;
+        const fs::path tmp = p.string() + ".tmp";
         try {
             write_text(req.body, tmp);
             fs::rename(tmp, p);   // atomic: never a half-written marks.json

@@ -31,6 +31,7 @@ for all parameters and their defaults.
 
 `serve` shows a run's output folder on an OpenStreetMap map (only on localhost).
 Your spot marks (status, rating 1-10, note) and rejected areas are saved in
-`db/zealand/marks.json`. "Search area" re-runs the search on a rectangle
+`db/marks.json`, next to the db folder, so all runs in `db/` share them
+(`--marks <file>` to use another file). "Search area" re-runs the search on a rectangle
 (≤ 25 km²) with changed parameters, e.g. without clustering, and shows the
 result as a temporary overlay.
