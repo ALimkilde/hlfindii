@@ -73,3 +73,20 @@ TEST_CASE("No-data tile becomes NaN") {
     CHECK(std::isnan(t->data.front()));
     CHECK(std::isnan(t->data.back()));
 }
+
+TEST_CASE("Swedish tile naming and georef") {
+    const Dataset se = sweden(data_dir / "southern_sweden_LZ4", TileFormat::Lz4);
+    const TileId id = se.tile_of(388000, 6134000);
+    CHECK(id == TileId{61325, 3875});
+    CHECK(se.tile_path(Layer::Terrain, id) == se.root / "DTM/61325_3875_25.bin.lz4");
+    const GeoRef g = se.tile_georef(id, 2);
+    CHECK(g.x0 == 387500);   // upper-left corner, as in the tile's .hdr
+    CHECK(g.y0 == 6135000);
+
+    if (!std::filesystem::exists(se.root)) return;
+    const auto t = load_tile(se, Layer::Terrain, id);
+    REQUIRE(t.has_value());
+    CHECK(t->cols == 1250);
+    CHECK(t->rows == 1250);
+    CHECK_FALSE(load_tile(se, Layer::Surface, id).has_value());   // no DSM
+}

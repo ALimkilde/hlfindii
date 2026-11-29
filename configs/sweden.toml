@@ -1,0 +1,16 @@
+# All of the Southern Sweden DTM tiles (N 6132.5-6655 km, E 265-635 km,
+# 20296 tiles of 2.5 km). There is no DSM: trees and buildings are not seen,
+# so the surface checks use the terrain.
+# Default search parameters; see src/params.hpp.
+
+[dataset]
+name = "sweden"
+format = "lz4"
+root = "../../southern_sweden_LZ4"   # relative to this file
+
+[area]                               # map coordinates [m], SWEREF99 TM
+x_min = 265000
+y_min = 6132500
+x_max = 635000
+y_max = 6655000
+block_size_m = 5000

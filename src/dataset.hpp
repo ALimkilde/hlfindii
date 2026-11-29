@@ -51,4 +51,9 @@ struct Dataset {
 // Danish DHM: UTM 32N, 1 km tiles named {DTM,DSM}/{DTM,DSM}_1km_<north km>_<east km>.
 Dataset denmark(const std::filesystem::path& root, TileFormat format);
 
+// Swedish Lantmäteriet DTM (no DSM): SWEREF99 TM, 2.5 km tiles named
+// DTM/<north hm>_<east hm>_25, e.g. 61325_3875_25 has its south-west corner at
+// (387500, 6132500).
+Dataset sweden(const std::filesystem::path& root, TileFormat format);
+
 }  // namespace hlf

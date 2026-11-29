@@ -89,7 +89,8 @@ Dataset read_dataset(const toml::table& root, const fs::path& base_dir) {
     p = fs::weakly_canonical(p);
 
     if (name == "denmark") return denmark(p, f);
-    fail("dataset.name: unknown dataset \"" + name + "\" (known: denmark)");
+    if (name == "sweden") return sweden(p, f);
+    fail("dataset.name: unknown dataset \"" + name + "\" (known: denmark, sweden)");
 }
 
 void validate(const Config& c) {

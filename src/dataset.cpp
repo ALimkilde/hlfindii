@@ -46,4 +46,18 @@ Dataset denmark(const std::filesystem::path& root, TileFormat format) {
     return d;
 }
 
+Dataset sweden(const std::filesystem::path& root, TileFormat format) {
+    Dataset d;
+    d.name = "sweden";
+    d.root = root;
+    d.format = format;
+    d.pattern = "{layer}/{n}_{e}_25";
+    d.tile_size_m = 2500;
+    d.px_m = 2;
+    d.id_unit_m = 100;
+    d.has_surface = false;
+    d.crs = sweref99tm();
+    return d;
+}
+
 }  // namespace hlf
