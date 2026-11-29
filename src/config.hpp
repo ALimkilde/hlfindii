@@ -15,7 +15,7 @@ namespace hlf {
 
 struct AreaParams {
     Window window;                // required in the file
-    double block_size_m = 10000;  // the area is searched in square blocks of this size
+    double block_size_m = 5000;   // the area is searched in square blocks of this size (memory: ~90 MB per thread at 5 km)
 };
 
 struct Config {

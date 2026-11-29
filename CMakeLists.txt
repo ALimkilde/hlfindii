@@ -15,6 +15,7 @@ set(HLF_DATA_DIR "${CMAKE_SOURCE_DIR}/.." CACHE PATH "Folder with the tile datas
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LZ4 REQUIRED IMPORTED_TARGET liblz4)
 find_package(PNG REQUIRED)
+find_package(Threads REQUIRED)
 
 # --- Library -----------------------------------------------------------------
 add_library(hlfind
@@ -28,11 +29,19 @@ add_library(hlfind
   src/search.cpp
   src/prefilter.cpp
   src/cluster.cpp
+  src/output.cpp
+  src/run.cpp
 )
 target_include_directories(hlfind PUBLIC src)
 target_include_directories(hlfind PRIVATE third_party)
-target_link_libraries(hlfind PRIVATE PkgConfig::LZ4 PNG::PNG)
+target_link_libraries(hlfind PRIVATE PkgConfig::LZ4 PNG::PNG PUBLIC Threads::Threads)
 target_compile_options(hlfind PRIVATE -Wall -Wextra)
+
+# --- Command line tool -------------------------------------------------------
+add_executable(hlfind_cli apps/hlfind.cpp)
+set_target_properties(hlfind_cli PROPERTIES OUTPUT_NAME hlfind)
+target_link_libraries(hlfind_cli PRIVATE hlfind)
+target_compile_options(hlfind_cli PRIVATE -Wall -Wextra)
 
 # --- Tests -------------------------------------------------------------------
 enable_testing()
@@ -48,6 +57,7 @@ add_executable(tests
   tests/test_search.cpp
   tests/test_prefilter.cpp
   tests/test_cluster.cpp
+  tests/test_run.cpp
 )
 target_include_directories(tests PRIVATE third_party)
 target_link_libraries(tests PRIVATE hlfind)

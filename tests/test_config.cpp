@@ -49,7 +49,7 @@ TEST_CASE("Minimal config uses defaults") {
     CHECK(c.dataset.format == TileFormat::Lz4);
     CHECK(c.dataset.root == fs::weakly_canonical(tmp / "tiles"));   // relative to the config file
     CHECK(c.area.window.x_max == 540000);
-    CHECK(c.area.block_size_m == 10000);
+    CHECK(c.area.block_size_m == 5000);
     CHECK(c.search.px_m == 4);
     CHECK(c.line_model.backup_clearance_m == 8.5);
     CHECK(c.cluster.keep.size() == 3);
