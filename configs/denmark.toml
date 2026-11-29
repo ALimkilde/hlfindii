@@ -1,0 +1,15 @@
+# All of Denmark, same window as the old HLFinder "Denmark_benchmark" run
+# (N 6039-6409 km, E 439-899 km; 27 min 17 s on 10 cores, 2103 lines).
+# Default search parameters; see src/params.hpp.
+
+[dataset]
+name = "denmark"
+format = "lz4"
+root = "../../all_denmark_UTM_32N_LZ4"   # relative to this file
+
+[area]                                   # map coordinates [m], UTM 32N
+x_min = 439000
+y_min = 6039000
+x_max = 900000
+y_max = 6410000
+block_size_m = 5000
