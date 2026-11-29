@@ -28,8 +28,13 @@ SearchRasters load_search_rasters(const Dataset& ds, const Window& core, const S
                                   const AnchorParams& ap);
 
 // All valid lines whose midpoint lies in `core` (half-open: [min, max)).
-// Brute force over every pixel pair for now.
+// Uses the prefilter (prefilter.hpp) to search only where lines are possible.
 std::vector<Line> search_block(const SearchRasters& s, const Window& core, const SearchParams& sp,
                                const LineModel& model);
+
+// Same result as search_block, by trying every pixel pair. Slow; it is the
+// reference that search_block is tested against.
+std::vector<Line> search_block_brute_force(const SearchRasters& s, const Window& core, const SearchParams& sp,
+                                           const LineModel& model);
 
 }  // namespace hlf

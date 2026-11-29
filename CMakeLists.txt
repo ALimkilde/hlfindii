@@ -26,6 +26,7 @@ add_library(hlfind
   src/config.cpp
   src/anchors.cpp
   src/search.cpp
+  src/prefilter.cpp
 )
 target_include_directories(hlfind PUBLIC src)
 target_include_directories(hlfind PRIVATE third_party)
@@ -44,6 +45,7 @@ add_executable(tests
   tests/test_config.cpp
   tests/test_model.cpp
   tests/test_search.cpp
+  tests/test_prefilter.cpp
 )
 target_include_directories(tests PRIVATE third_party)
 target_link_libraries(tests PRIVATE hlfind)
