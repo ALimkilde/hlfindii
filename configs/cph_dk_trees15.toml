@@ -1,0 +1,22 @@
+# Within about 2.5 h drive of Copenhagen, Danish side: Zealand, Lolland-Falster,
+# Møn, Funen and eastern Jutland to Horsens/Vejle (E 520-740 km, N 6040-6230 km).
+# Lines 230-600 m, tree anchors up to 15 m up.
+
+[dataset]
+name = "denmark"
+format = "lz4"
+root = "../../all_denmark_UTM_32N_LZ4"   # relative to this file
+
+[area]                                   # map coordinates [m], UTM 32N
+x_min = 520000
+y_min = 6040000
+x_max = 740000
+y_max = 6230000
+block_size_m = 5000
+
+[search]
+min_length_m = 230
+max_length_m = 600
+
+[anchors]
+max_tree_anchor_m = 15
